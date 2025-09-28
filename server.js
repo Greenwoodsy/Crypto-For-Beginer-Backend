@@ -22,7 +22,7 @@ app.use(express.urlencoded({ extended: false }));
 app.use(cookieParser(process.env.COOKIE_SECRET));
 app.use(bodyParser.json());
 
-// Serve the uploads directory as
+// Serve the uploads directory
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
 app.use(
