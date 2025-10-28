@@ -557,10 +557,10 @@ const sendVerificationEmail = asyncHandler(async (req, res) => {
   const verificationUrl = `${process.env.FRONTEND_URL}/verify/${verificationToken}`;
 
   // Send Email
-  const subject = "Verify Your Account - WealthBuilders";
+  const subject = "Verify Your Account - Crypto For Beginer";
   const send_to = user.email;
   const sent_from = process.env.EMAIL_USER;
-  const reply_to = "noreply@wealthBuilders.com";
+  const reply_to = "noreply@cryptoforbeginer.com";
   const template = "verifyEmail";
   const name = user.name;
   const link = verificationUrl;
@@ -649,10 +649,10 @@ const forgotPassword = asyncHandler(async (req, res) => {
   const resetUrl = `${process.env.FRONTEND_URL}/resetPassword/${resetToken}`;
 
   // Send Email
-  const subject = "Password Reset Request - WealthBuilders";
+  const subject = "Password Reset Request - Crypto For Beginer";
   const send_to = user.email;
   const sent_from = process.env.EMAIL_USER;
-  const reply_to = "noreply@WealthBuilders.com";
+  const reply_to = "noreply@Cryptoforbeginer.com";
   const template = "forgotPassword";
   const name = user.name;
   const link = resetUrl;
@@ -760,7 +760,7 @@ const sendLoginCode = asyncHandler(async (req, res) => {
   const decryptedLoginCode = cryptr.decrypt(loginCode);
 
   // Send Login Code
-  const subject = "Login Access Code - WealthBuilders";
+  const subject = "Login Access Code - Crypto For Beginer";
   const send_to = email;
   const sent_from = process.env.EMAIL_USER;
   const reply_to = "noreply@zino.com";
