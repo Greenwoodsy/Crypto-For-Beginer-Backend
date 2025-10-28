@@ -34,22 +34,6 @@
 
 // module.exports = upload;
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 const multer = require("multer");
 const { CloudinaryStorage } = require("multer-storage-cloudinary");
 const cloudinary = require("./cloudinary"); // Import Cloudinary config
@@ -58,7 +42,12 @@ const cloudinary = require("./cloudinary"); // Import Cloudinary config
 const storage = new CloudinaryStorage({
   cloudinary: cloudinary,
   params: async (req, file) => {
-    console.log("Uploading File:", file.originalname, "MIME Type:", file.mimetype); // Debugging
+    console.log(
+      "Uploading File:",
+      file.originalname,
+      "MIME Type:",
+      file.mimetype
+    ); // Debugging
     return {
       folder: "kyc_documents", // Folder in Cloudinary
       format: "jpg", // Convert all images to JPG (better for compatibility)
@@ -78,7 +67,11 @@ const fileFilter = (req, file, cb) => {
   if (extname && mimetype) {
     cb(null, true);
   } else {
-    cb(new Error("Only .jpeg, .jpg, .png, .gif, .webp, .bmp, .heic, .heif, and .pdf files are allowed"));
+    cb(
+      new Error(
+        "Only .jpeg, .jpg, .png, .gif, .webp, .bmp, .heic, .heif, and .pdf files are allowed"
+      )
+    );
   }
 };
 

@@ -29,6 +29,7 @@ const {
   toggleHasFees,
   adjustUserFees,
   sendComposedEmail,
+  upload
 } = require("../controllers/userController");
 const {
   protect,
@@ -38,7 +39,6 @@ const {
   kycApprovedOnly,
 } = require("../middleware/authMiddleware");
 const router = express.Router();
-const upload = require("../utils/fileUpload"); // Import the file upload middleware
 
 const { impersonateUser, exitImpersonation } = require("../controllers/adminController");
 

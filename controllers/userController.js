@@ -9,6 +9,9 @@ const countries = require("../data/countries.json");
 const Token = require("../models/tokenModel");
 const crypto = require("crypto");
 const Cryptr = require("cryptr");
+const Transaction = require("../models/transactionModel");
+const nodemailer = require("nodemailer");
+const multer = require("multer");
 
 // const
 
@@ -1023,7 +1026,6 @@ const editDepositBalance = async (req, res) => {
 
 // const uploadKycDocuments = asyncHandler(async (req, res) => {
 //   try {
-//     // Ensure the user is authenticated
 //     const userId = req.user.id;
 
 //     // Fetch user from the database
@@ -1033,7 +1035,6 @@ const editDepositBalance = async (req, res) => {
 //       throw new Error("User not found");
 //     }
 
-//     // Prevent re-upload if KYC is still pending
 //     if (user.kycStatus === "Pending") {
 //       res.status(400);
 //       throw new Error(
@@ -1041,7 +1042,6 @@ const editDepositBalance = async (req, res) => {
 //       );
 //     }
 
-//     // Check if required files are provided
 //     if (!req.files || !req.files.front || !req.files.back) {
 //       res.status(400);
 //       throw new Error(
@@ -1049,16 +1049,10 @@ const editDepositBalance = async (req, res) => {
 //       );
 //     }
 
-//     // Paths of the uploaded files
-//     const frontDocPath = req.files.front[0].path;
-//     const backDocPath = req.files.back[0].path;
+//     // Cloudinary automatically returns a URL for the uploaded files
+//     const frontDocUrl = req.files.front[0].path;
+//     const backDocUrl = req.files.back[0].path;
 
-//     // Convert the file paths to public URLs
-//     const baseUrl = process.env.BASE_IMG_URL;
-//     const frontDocUrl = `${baseUrl}/${frontDocPath.replace(/\\/g, "/")}`;
-//     const backDocUrl = `${baseUrl}/${backDocPath.replace(/\\/g, "/")}`;
-
-//     // Update the user's KYC field and status in the database
 //     user.kyc = {
 //       frontDoc: frontDocUrl,
 //       backDoc: backDocUrl,
@@ -1070,14 +1064,15 @@ const editDepositBalance = async (req, res) => {
 
 //     console.log("KYC Status being sent:", user.kycStatus);
 
-//     const adminEmail = process.env.ADMIN_EMAIL || "invest@wealtybuilders.com";
+//     // Send notification email
+//     const adminEmail = process.env.ADMIN_EMAIL || "invest@cryptoforbeginer.com";
 //     await sendEmail(
 //       "New KYC Submission",
 //       adminEmail,
-//       process.env.EMAIL_USER, // Sent from
-//       process.env.EMAIL_USER, // Reply-to
-//       "kyc-notification", // Name of the handlebars template
-//       user.name, // User's name
+//       process.env.EMAIL_USER,
+//       process.env.EMAIL_USER,
+//       "kyc-notification",
+//       user.name,
 //       user.kycStatus
 //     );
 
@@ -1091,17 +1086,20 @@ const editDepositBalance = async (req, res) => {
 //   }
 // });
 
+const storage = multer.memoryStorage();
+const upload = multer({ storage });
+
 const uploadKycDocuments = asyncHandler(async (req, res) => {
   try {
     const userId = req.user.id;
-
-    // Fetch user from the database
     const user = await User.findById(userId);
+
     if (!user) {
       res.status(404);
       throw new Error("User not found");
     }
 
+    // If already pending, block multiple submissions
     if (user.kycStatus === "Pending") {
       res.status(400);
       throw new Error(
@@ -1111,45 +1109,54 @@ const uploadKycDocuments = asyncHandler(async (req, res) => {
 
     if (!req.files || !req.files.front || !req.files.back) {
       res.status(400);
-      throw new Error(
-        "Please upload both the front and back of your document."
-      );
+      throw new Error("Please upload both front and back documents.");
     }
 
-    // Cloudinary automatically returns a URL for the uploaded files
-    const frontDocUrl = req.files.front[0].path;
-    const backDocUrl = req.files.back[0].path;
+    const frontFile = req.files.front[0];
+    const backFile = req.files.back[0];
 
-    user.kyc = {
-      frontDoc: frontDocUrl,
-      backDoc: backDocUrl,
-      status: "Pending",
-    };
+    // Update KYC status in DB only (no files)
     user.kycStatus = "Pending";
-
     await user.save();
 
-    console.log("KYC Status being sent:", user.kycStatus);
+    // Send email to admin with attachments
+    const transporter = nodemailer.createTransport({
+      host: process.env.EMAIL_HOST,
+      port: 465,
+      secure: true,
+      auth: {
+        user: process.env.EMAIL_USER,
+        pass: process.env.EMAIL_PASS,
+      },
+      tls: {
+        rejectUnauthorized: false,
+      },
+    });
 
-    // Send notification email
-    const adminEmail = process.env.ADMIN_EMAIL || "invest@cryptoforbeginer.com";
-    await sendEmail(
-      "New KYC Submission",
-      adminEmail,
-      process.env.EMAIL_USER,
-      process.env.EMAIL_USER,
-      "kyc-notification",
-      user.name,
-      user.kycStatus
-    );
+    const adminEmail = process.env.ADMIN_EMAIL;
 
+    await transporter.sendMail({
+      from: `"${user.name}" <${process.env.EMAIL_USER}>`,
+      to: adminEmail,
+      subject: `New KYC Submission from ${user.name}`,
+      text: `${user.name} just submitted KYC documents.`,
+      attachments: [
+        { filename: frontFile.originalname, content: frontFile.buffer },
+        { filename: backFile.originalname, content: backFile.buffer },
+      ],
+    });
+
+    // Return response with Pending status
     res.status(200).json({
-      message: "KYC documents uploaded successfully!",
-      kyc: user.kyc,
+      message:
+        "KYC submitted successfully! Your documents are now pending approval.",
+      kycStatus: user.kycStatus,
     });
   } catch (error) {
-    res.status(500);
-    throw new Error(`Error uploading KYC documents: ${error.message}`);
+    console.error("KYC Upload Error:", error.message);
+    res
+      .status(500)
+      .json({ message: `Error submitting KYC documents: ${error.message}` });
   }
 });
 
@@ -1407,6 +1414,7 @@ module.exports = {
   toggleHasFees,
   adjustUserFees,
   sendComposedEmail,
+  upload
 };
 
 // res.send('Log out user')

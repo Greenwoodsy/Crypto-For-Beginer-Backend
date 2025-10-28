@@ -1,4 +1,3 @@
-
 const nodemailer = require("nodemailer");
 const path = require("path");
 
@@ -95,3 +94,4 @@ const sendEmail = async (
 };
 
 module.exports = sendEmail;
+
